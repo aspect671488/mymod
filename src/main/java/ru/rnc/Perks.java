@@ -27,24 +27,24 @@ public final class Perks {
     // Здесь удобно менять баланс. 2 единицы здоровья = 1 сердце
     private static List<Perk> of(Race race) {
         return switch (race) {
-            case HUMAN -> List.of(add(Attributes.GENERIC_MAX_HEALTH, 2), add(Attributes.GENERIC_LUCK, 1));
-            case ELF -> List.of(add(Attributes.GENERIC_MAX_HEALTH, -2), add(Attributes.GENERIC_JUMP_STRENGTH, 0.12),
-                    add(Attributes.GENERIC_SAFE_FALL_DISTANCE, 1));
-            case DWARF -> List.of(percent(Attributes.PLAYER_BLOCK_BREAK_SPEED, 0.3), add(Attributes.GENERIC_ARMOR, 2),
-                    percent(Attributes.GENERIC_MOVEMENT_SPEED, -0.1), percent(Attributes.GENERIC_SCALE, -0.15));
-            case ORC -> List.of(add(Attributes.GENERIC_ATTACK_DAMAGE, 2), add(Attributes.GENERIC_MAX_HEALTH, 4));
+            case HUMAN -> List.of(add(Attributes.MAX_HEALTH, 2), add(Attributes.LUCK, 1));
+            case ELF -> List.of(add(Attributes.MAX_HEALTH, -2), add(Attributes.JUMP_STRENGTH, 0.12),
+                    add(Attributes.SAFE_FALL_DISTANCE, 1));
+            case DWARF -> List.of(percent(Attributes.BLOCK_BREAK_SPEED, 0.3), add(Attributes.ARMOR, 2),
+                    percent(Attributes.MOVEMENT_SPEED, -0.1), percent(Attributes.SCALE, -0.15));
+            case ORC -> List.of(add(Attributes.ATTACK_DAMAGE, 2), add(Attributes.MAX_HEALTH, 4));
             case UNDEAD -> List.of();
         };
     }
 
     private static List<Perk> of(Job job) {
         return switch (job) {
-            case ASSASSIN -> List.of(add(Attributes.GENERIC_MAX_HEALTH, -6));
-            case WARRIOR -> List.of(add(Attributes.GENERIC_MAX_HEALTH, 4), add(Attributes.GENERIC_KNOCKBACK_RESISTANCE, 0.3),
-                    percent(Attributes.GENERIC_ATTACK_SPEED, -0.1));
-            case BERSERKER -> List.of(add(Attributes.GENERIC_ARMOR, -2));
-            case ARCHER -> List.of(add(Attributes.GENERIC_ATTACK_DAMAGE, -2));
-            case PALADIN -> List.of(percent(Attributes.GENERIC_MOVEMENT_SPEED, -0.1));
+            case ASSASSIN -> List.of(add(Attributes.MAX_HEALTH, -6));
+            case WARRIOR -> List.of(add(Attributes.MAX_HEALTH, 4), add(Attributes.KNOCKBACK_RESISTANCE, 0.3),
+                    percent(Attributes.ATTACK_SPEED, -0.1));
+            case BERSERKER -> List.of(add(Attributes.ARMOR, -2));
+            case ARCHER -> List.of(add(Attributes.ATTACK_DAMAGE, -2));
+            case PALADIN -> List.of(percent(Attributes.MOVEMENT_SPEED, -0.1));
         };
     }
 
