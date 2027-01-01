@@ -152,9 +152,8 @@ public final class Magic {
                 boolean hit = !s.level.getBlockState(BlockPos.containing(next)).getCollisionShape(s.level, BlockPos.containing(next)).isEmpty();
                 if (!hit) s.pos = next;
                 dust(s.level, s.pos, 1f, 0.05f, 0.05f, 0.3, 20);
-                for (Entity e : around(s, 3)) {
-                    push(e, e.position().subtract(s.pos).normalize().scale(1.4).add(0, 0.3, 0));
-                }
+                // врезалась в моба или игрока (самого дворфа не задевает)
+                hit |= around(s, 0.8).stream().anyMatch(e -> e instanceof LivingEntity);
                 if (hit || s.age >= 35) {
                     // сила 4 = как у динамита
                     s.level.explode(p, s.pos.x, s.pos.y, s.pos.z, 4f, Level.ExplosionInteraction.TNT);
