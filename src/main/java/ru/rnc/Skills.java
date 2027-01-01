@@ -39,13 +39,12 @@ public final class Skills {
             case DWARF -> buff(p, MobEffects.DAMAGE_RESISTANCE, 10, 1);
             case ORC -> buff(p, MobEffects.DAMAGE_BOOST, 12, 1);
             case UNDEAD -> buff(p, MobEffects.INVISIBILITY, 12, 0);
-            case VAMPIRE, ASSASSIN -> {
+            case VAMPIRE -> Magic.bat(p);
+            case ASSASSIN -> {
                 p.setDeltaMovement(p.getLookAngle().scale(1.6).add(0, 0.2, 0));
                 p.hurtMarked = true;
             }
-            case DRAGONBORN -> near(p, 5).stream()
-                    .filter(m -> m.position().subtract(p.position()).normalize().dot(p.getLookAngle()) > 0.5)
-                    .forEach(m -> { m.igniteForSeconds(5); m.hurt(p.damageSources().magic(), 6); });
+            case DRAGONBORN -> Magic.flame(p);
             case WARRIOR -> { buff(p, MobEffects.DAMAGE_RESISTANCE, 8, 0); buff(p, MobEffects.ABSORPTION, 20, 1); }
             case BERSERKER -> { buff(p, MobEffects.DAMAGE_BOOST, 10, 1); buff(p, MobEffects.MOVEMENT_SPEED, 10, 0); }
             case ARCHER -> near(p, 24).forEach(m -> m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200)));

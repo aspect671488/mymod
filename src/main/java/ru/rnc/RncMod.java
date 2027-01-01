@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -59,6 +60,8 @@ public class RncMod implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(Net.Act.TYPE, Net.Act.CODEC);
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            // если игра закрылась во время превращения, убираем полёт
+            if (role(handler.getPlayer()) == Role.VAMPIRE) Magic.land(handler.getPlayer());
             if (!handler.getPlayer().hasAttached(ROLE)) sender.sendPacket(new Net.Open(true, -1, 0));
         });
 
@@ -70,14 +73,20 @@ public class RncMod implements ModInitializer {
                 case 1 -> learn(p, v);
                 case 2 -> Skills.use(p);
                 case 3 -> openTree(p);
+                case 4 -> Magic.secret(p, v);
                 default -> { }
             }
         });
 
-        ServerTickEvents.END_SERVER_TICK.register(server ->
-                server.getPlayerList().getPlayers().forEach(Perks::tick));
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            server.getPlayerList().getPlayers().forEach(Perks::tick);
+            Magic.tick();
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Magic.stop(handler.getPlayer()));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> Magic.forget());
 
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (Magic.isLostBat(entity)) { entity.discard(); return; }
             if (entity instanceof AbstractArrow arrow && arrow.getOwner() instanceof ServerPlayer p
                     && role(p) == Role.ARCHER && arrow.addTag("rnc_boosted")) {
                 arrow.setBaseDamage(arrow.getBaseDamage() * 1.3);
@@ -101,6 +110,7 @@ public class RncMod implements ModInitializer {
     }
 
     private static void reset(ServerPlayer p) {
+        Magic.stop(p);
         p.removeAttached(ROLE);
         p.removeAttached(SKILLS);
         Perks.clear(p);
