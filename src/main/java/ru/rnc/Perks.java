@@ -25,32 +25,40 @@ public final class Perks {
     private static Perk percent(Holder<Attribute> a, double v) { return new Perk(a, v, Operation.ADD_MULTIPLIED_TOTAL); }
 
     // Здесь удобно менять баланс. 2 единицы здоровья = 1 сердце
-    private static List<Perk> of(Race race) {
-        return switch (race) {
+    private static List<Perk> of(Role role) {
+        return switch (role) {
             case HUMAN -> List.of(add(Attributes.MAX_HEALTH, 2), add(Attributes.LUCK, 1));
             case ELF -> List.of(add(Attributes.MAX_HEALTH, -2), add(Attributes.JUMP_STRENGTH, 0.12),
                     add(Attributes.SAFE_FALL_DISTANCE, 1));
             case DWARF -> List.of(percent(Attributes.BLOCK_BREAK_SPEED, 0.3), add(Attributes.ARMOR, 2),
-                    percent(Attributes.MOVEMENT_SPEED, -0.1), percent(Attributes.SCALE, -0.15));
+                    percent(Attributes.SCALE, -0.3));
             case ORC -> List.of(add(Attributes.ATTACK_DAMAGE, 2), add(Attributes.MAX_HEALTH, 4));
-            case UNDEAD -> List.of();
-        };
-    }
-
-    private static List<Perk> of(Job job) {
-        return switch (job) {
+            case UNDEAD, VAMPIRE -> List.of();
+            case DRAGONBORN -> List.of(add(Attributes.MAX_HEALTH, 2), percent(Attributes.ATTACK_SPEED, -0.1));
             case ASSASSIN -> List.of(add(Attributes.MAX_HEALTH, -6));
             case WARRIOR -> List.of(add(Attributes.MAX_HEALTH, 4), add(Attributes.KNOCKBACK_RESISTANCE, 0.3),
                     percent(Attributes.ATTACK_SPEED, -0.1));
             case BERSERKER -> List.of(add(Attributes.ARMOR, -2));
             case ARCHER -> List.of(add(Attributes.ATTACK_DAMAGE, -2));
             case PALADIN -> List.of(percent(Attributes.MOVEMENT_SPEED, -0.1));
+            case MAGE -> List.of(add(Attributes.MAX_HEALTH, -4));
+            case NECROMANCER -> List.of(add(Attributes.MAX_HEALTH, -2));
         };
     }
 
-    public static void applyAttributes(ServerPlayer p) {
-        apply(p, "race", of(Race.valueOf(p.getAttached(RncMod.RACE))));
-        apply(p, "job", of(Job.valueOf(p.getAttached(RncMod.JOB))));
+    private static List<Perk> of(Node node) {
+        return switch (node) {
+            case VITALITY -> List.of(add(Attributes.MAX_HEALTH, 4));
+            case TOUGH -> List.of(add(Attributes.ARMOR, 4));
+            case ABILITY, MASTERY -> List.of();
+        };
+    }
+
+    public static void apply(ServerPlayer p) {
+        apply(p, "role", of(RncMod.role(p)));
+        for (Node n : Node.values()) {
+            if (n.in(RncMod.skills(p))) apply(p, "node" + n.ordinal(), of(n));
+        }
     }
 
     private static ResourceLocation id(String source, Holder<Attribute> attr) {
@@ -69,8 +77,8 @@ public final class Perks {
     }
 
     public static void clear(ServerPlayer p) {
-        for (Race r : Race.values()) remove(p, "race", of(r));
-        for (Job j : Job.values()) remove(p, "job", of(j));
+        for (Role r : Role.values()) remove(p, "role", of(r));
+        for (Node n : Node.values()) remove(p, "node" + n.ordinal(), of(n));
     }
 
     private static void remove(ServerPlayer p, String source, List<Perk> perks) {
@@ -85,29 +93,28 @@ public final class Perks {
     }
 
     public static void tick(ServerPlayer p) {
-        if (!p.hasAttached(RncMod.RACE) || !p.hasAttached(RncMod.JOB) || !p.isAlive() || p.isSpectator()) return;
-        Race race = Race.valueOf(p.getAttached(RncMod.RACE));
-        Job job = Job.valueOf(p.getAttached(RncMod.JOB));
+        Role role = RncMod.role(p);
+        if (role == null || !p.isAlive() || p.isSpectator()) return;
 
-        if (race == Race.ORC) p.causeFoodExhaustion(0.005f);
-        if (race == Race.UNDEAD) p.removeEffect(MobEffects.POISON);
+        if (role == Role.ORC) p.causeFoodExhaustion(0.005f);
+        if (role == Role.UNDEAD) p.removeEffect(MobEffects.POISON);
 
         if (p.tickCount % 20 != 0) return;
-        applyAttributes(p); // восстанавливает бонусы после смерти
+        apply(p);
 
-        if (race == Race.ELF) effect(p, MobEffects.NIGHT_VISION, 400);
-        if (race == Race.UNDEAD) {
-            effect(p, MobEffects.WATER_BREATHING, 100);
+        if (role == Role.ELF || role == Role.VAMPIRE || role == Role.NECROMANCER) effect(p, MobEffects.NIGHT_VISION, 400);
+        if (role == Role.UNDEAD) effect(p, MobEffects.WATER_BREATHING, 100);
+        if (role == Role.DRAGONBORN || role == Role.MAGE) effect(p, MobEffects.FIRE_RESISTANCE, 100);
+        if (role == Role.UNDEAD || role == Role.VAMPIRE) {
             BlockPos eyes = BlockPos.containing(p.getEyePosition());
             if (p.level().isDay() && p.level().canSeeSky(eyes) && !p.isInWaterRainOrBubble()
                     && p.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
                 p.igniteForSeconds(3);
             }
         }
-
-        if (job == Job.ASSASSIN) effect(p, MobEffects.MOVEMENT_SPEED, 100);
-        if (job == Job.BERSERKER && p.getHealth() <= p.getMaxHealth() / 2) effect(p, MobEffects.DAMAGE_BOOST, 40);
-        if (job == Job.PALADIN) {
+        if (role == Role.ASSASSIN) effect(p, MobEffects.MOVEMENT_SPEED, 100);
+        if (role == Role.BERSERKER && p.getHealth() <= p.getMaxHealth() / 2) effect(p, MobEffects.DAMAGE_BOOST, 40);
+        if (role == Role.PALADIN) {
             if (p.tickCount % 100 == 0) p.heal(1);
             if (p.tickCount % 40 == 0) {
                 p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(4),

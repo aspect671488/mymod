@@ -9,8 +9,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public final class Kits {
-    public static void give(ServerPlayer p, Job job) {
-        switch (job) {
+    public static void give(ServerPlayer p, Role role) {
+        switch (role) {
             case ASSASSIN -> {
                 wear(p, Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS);
                 item(p, sword("iron_sai", Items.IRON_SWORD), 1);
@@ -34,9 +34,20 @@ public final class Kits {
                 item(p, sword("iron_claymore", Items.IRON_SWORD), 1);
                 item(p, Items.SHIELD, 1);
             }
+            case MAGE -> {
+                wear(p, Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, null, null);
+                item(p, Items.BLAZE_ROD, 1);
+                item(p, Items.GOLDEN_SWORD, 1);
+            }
+            case NECROMANCER -> {
+                wear(p, null, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, null);
+                item(p, Items.STONE_HOE, 1);
+                item(p, Items.IRON_SWORD, 1);
+            }
+            default -> item(p, Items.STONE_SWORD, 1); // расы получают простой набор
         }
         // Нежити нужен шлем, иначе она сгорит сразу после появления
-        if (Race.UNDEAD.name().equals(p.getAttached(RncMod.RACE))
+        if ((role == Role.UNDEAD || role == Role.VAMPIRE)
                 && p.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
             p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
         }
