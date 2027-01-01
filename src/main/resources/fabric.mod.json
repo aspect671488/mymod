@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "rnc",
+  "version": "1.0.0",
+  "name": "Races and Classes",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["ru.rnc.RncMod"],
+    "client": ["ru.rnc.client.RncClient"]
+  },
+  "depends": { "minecraft": "1.21.1", "fabricloader": ">=0.16.0", "fabric-api": "*", "java": ">=21" },
+  "suggests": { "simplyswords": "*" }
+}
